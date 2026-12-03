@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mon journal ❤</title>
+<meta name="theme-color" content="#e8436f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mon journal">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   :root{
     --rose:#e8436f; --rose-fonce:#b8264f; --rose-clair:#ffd6e2; --creme:#fff7f9;
@@ -471,6 +479,7 @@
       session.notes[jourOuvert] = {titre, texte, humeur, modifie: Date.now(), cree: ancienne.cree || Date.now()};
     } else delete session.notes[jourOuvert];
     await chiffrer(session.cle, session.sel, session.notes);
+    if (!session) return; // verrouillé entre-temps
     $("etat").textContent = "Enregistré en secret ✓";
     majRappel(); majSerie();
     if (jourOuvert !== auj()) chargerJour(); // nouveau jour : nouvelle page
@@ -576,6 +585,9 @@
   // ---------- Démarrage ----------
   textesCode();
   montrer("ecran-code");
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
+  // Verrouille quand l'appli passe en arrière-plan sur le téléphone
+  document.addEventListener("visibilitychange", () => { if (document.hidden && session) verrouiller(); });
 })();
 </script>
 </body>
