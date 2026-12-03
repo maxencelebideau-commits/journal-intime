@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon journal ❤</title>
+<style>
+  :root{
+    --rose:#e8436f; --rose-fonce:#b8264f; --rose-clair:#ffd6e2; --creme:#fff7f9;
+    --encre:#4a2233; --gris:#9a7584; --papier:#fffdfd; --ligne:#f6cfdb;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:Georgia,"Times New Roman",serif; color:var(--encre);
+    background:radial-gradient(circle at 20% 10%,#ffe3ec 0,transparent 45%),
+               radial-gradient(circle at 85% 90%,#ffd0de 0,transparent 50%),
+               linear-gradient(160deg,#fff0f4,#ffe1ea);
+    min-height:100vh; overflow-x:hidden;
+  }
+  /* Cœurs qui flottent */
+  #coeurs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  #coeurs span{position:absolute;bottom:-40px;color:var(--rose);opacity:.0;animation:monte linear infinite}
+  @keyframes monte{
+    0%{transform:translateY(0) rotate(0);opacity:0}
+    10%{opacity:.35}
+    100%{transform:translateY(-115vh) rotate(25deg);opacity:0}
+  }
+  .ecran{position:relative;z-index:1;display:none;min-height:100vh;padding:24px 16px}
+  .ecran.actif{display:flex;flex-direction:column;align-items:center}
+  .centre{justify-content:center}
+
+  /* Cadenas */
+  .boite-code{
+    background:rgba(255,255,255,.75);backdrop-filter:blur(8px);
+    border:1px solid #ffc4d4;border-radius:28px;padding:32px 28px;width:min(360px,100%);
+    text-align:center;box-shadow:0 20px 50px -20px rgba(184,38,79,.35);
+  }
+  .gros-coeur{font-size:56px;line-height:1;animation:bat 1.6s ease-in-out infinite;display:inline-block}
+  @keyframes bat{0%,100%{transform:scale(1)}15%{transform:scale(1.15)}30%{transform:scale(1)}45%{transform:scale(1.1)}}
+  h1{font-weight:normal;font-style:italic;font-size:28px;margin:10px 0 4px;color:var(--rose-fonce)}
+  .sous{color:var(--gris);font-size:14px;margin:0 0 20px}
+  .points{display:flex;justify-content:center;gap:10px;height:26px;margin-bottom:8px}
+  .points span{font-size:20px;color:var(--rose);transition:transform .15s}
+  .points span.vide{color:#f3bccb}
+  .points.secoue{animation:secoue .4s}
+  @keyframes secoue{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .msg{min-height:20px;font-size:13px;color:var(--rose-fonce);margin-bottom:10px}
+  .clavier{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center}
+  .clavier button{
+    width:72px;height:72px;border-radius:50%;border:1px solid #ffc4d4;background:#fff;
+    font:22px Georgia,serif;color:var(--encre);cursor:pointer;transition:.15s;
+  }
+  .clavier button:hover{background:var(--rose-clair)}
+  .clavier button:active{transform:scale(.92)}
+  .clavier .ok{background:var(--rose);color:#fff;border-color:var(--rose)}
+  .clavier .ok:hover{background:var(--rose-fonce)}
+  .lien{background:none;border:none;color:var(--gris);font:13px Georgia,serif;text-decoration:underline;cursor:pointer;margin-top:18px}
+
+  /* Journal */
+  header{width:min(760px,100%);display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+  header .titre{font-style:italic;font-size:26px;color:var(--rose-fonce)}
+  .serie{font-size:13px;color:var(--gris)}
+  .serie b{color:var(--rose)}
+  .btn-icone{background:#fff;border:1px solid #ffc4d4;border-radius:999px;padding:8px 14px;cursor:pointer;font:14px Georgia,serif;color:var(--encre)}
+  .btn-icone:hover{background:var(--rose-clair)}
+  nav{display:flex;gap:6px;background:rgba(255,255,255,.7);padding:5px;border-radius:999px;margin-bottom:18px;border:1px solid #ffc4d4}
+  nav button{border:none;background:none;padding:9px 20px;border-radius:999px;font:15px Georgia,serif;color:var(--gris);cursor:pointer}
+  nav button.actif{background:var(--rose);color:#fff}
+  .vue{display:none;width:min(760px,100%)}
+  .vue.actif{display:block}
+
+  .page{
+    background:var(--papier);border-radius:6px 22px 22px 6px;position:relative;
+    box-shadow:0 18px 40px -18px rgba(184,38,79,.4), inset 14px 0 0 #ffe6ee;
+    padding:26px 28px 22px 52px;border:1px solid #fbd9e3;
+  }
+  .page::before{content:"";position:absolute;left:36px;top:0;bottom:0;width:2px;background:#f7a8bd}
+  .date{font-style:italic;color:var(--rose-fonce);font-size:20px;margin:0}
+  .rappel{font-size:13px;color:var(--gris);margin:4px 0 16px}
+  .rappel.urgent{color:var(--rose)}
+  .humeurs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+  .humeurs small{color:var(--gris);margin-right:4px}
+  .humeurs button{font-size:22px;background:#fff;border:1px solid #fbd9e3;border-radius:50%;width:44px;height:44px;cursor:pointer;transition:.15s;filter:grayscale(.6);opacity:.7}
+  .humeurs button:hover{filter:none;opacity:1}
+  .humeurs button.choisi{filter:none;opacity:1;border-color:var(--rose);box-shadow:0 0 0 3px var(--rose-clair);transform:scale(1.08)}
+  input.titre-note{width:100%;border:none;border-bottom:1px dashed #f3b6c7;background:transparent;font:italic 19px Georgia,serif;color:var(--encre);padding:6px 0;margin-bottom:6px;outline:none}
+  textarea{
+    width:100%;min-height:340px;border:none;outline:none;resize:vertical;background:transparent;
+    font:17px/32px Georgia,serif;color:var(--encre);
+    background-image:linear-gradient(transparent 31px,var(--ligne) 31px);background-size:100% 32px;
+    background-attachment:local;padding-top:2px;
+  }
+  textarea::placeholder,input::placeholder{color:#d7a9b8;font-style:italic}
+  .pied{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap}
+  .etat{font-size:13px;color:var(--gris)}
+  .btn{background:var(--rose);color:#fff;border:none;border-radius:999px;padding:11px 22px;font:15px Georgia,serif;cursor:pointer;box-shadow:0 8px 18px -8px var(--rose)}
+  .btn:hover{background:var(--rose-fonce)}
+  .btn.doux{background:#fff;color:var(--rose-fonce);border:1px solid #ffc4d4;box-shadow:none}
+
+  /* Souvenirs */
+  .recherche{width:100%;padding:12px 18px;border-radius:999px;border:1px solid #ffc4d4;font:15px Georgia,serif;background:#fff;margin-bottom:16px;outline:none;color:var(--encre)}
+  .calendrier{background:rgba(255,255,255,.8);border:1px solid #ffc4d4;border-radius:20px;padding:16px;margin-bottom:18px}
+  .cal-tete{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .cal-tete b{font-style:italic;color:var(--rose-fonce);font-weight:normal;font-size:18px;text-transform:capitalize}
+  .cal-tete button{background:none;border:none;font-size:20px;color:var(--rose);cursor:pointer;padding:4px 10px}
+  .grille{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+  .grille .jsem{font-size:11px;color:var(--gris);padding-bottom:4px}
+  .grille .jour{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:13px;color:#c9a5b2;position:relative}
+  .grille .jour.ecrit{color:#fff;cursor:pointer;background:var(--rose);font-weight:bold}
+  .grille .jour.ecrit:hover{background:var(--rose-fonce)}
+  .grille .jour.auj{outline:2px dashed var(--rose)}
+  .mois-titre{font-style:italic;color:var(--gris);margin:18px 4px 8px;text-transform:capitalize}
+  .carte{background:var(--papier);border:1px solid #fbd9e3;border-radius:16px;padding:14px 18px;margin-bottom:10px;cursor:pointer;display:flex;gap:14px;align-items:flex-start;transition:.15s}
+  .carte:hover{transform:translateY(-2px);box-shadow:0 10px 24px -14px rgba(184,38,79,.5)}
+  .carte .em{font-size:26px}
+  .carte .d{font-size:12px;color:var(--gris);text-transform:capitalize}
+  .carte .t{font-style:italic;color:var(--rose-fonce);margin:2px 0}
+  .carte .x{font-size:14px;color:#7a5565;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .vide-souv{text-align:center;color:var(--gris);font-style:italic;padding:30px}
+
+  /* Fenêtre */
+  .voile{position:fixed;inset:0;background:rgba(74,34,51,.35);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+  .voile.actif{display:flex}
+  .fenetre{background:var(--papier);border-radius:22px;padding:26px 28px;width:min(620px,100%);max-height:88vh;overflow:auto;box-shadow:0 30px 60px -20px rgba(74,34,51,.5)}
+  .fenetre h2{font-weight:normal;font-style:italic;color:var(--rose-fonce);margin:0 0 4px}
+  .lecture{white-space:pre-wrap;font:17px/32px Georgia,serif;background-image:linear-gradient(transparent 31px,var(--ligne) 31px);background-size:100% 32px;margin-top:14px}
+  .fenetre label{display:block;font-size:13px;color:var(--gris);margin:12px 0 4px}
+  .fenetre input{width:100%;padding:10px 14px;border-radius:12px;border:1px solid #ffc4d4;font:16px Georgia,serif;outline:none}
+  .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .danger{color:#b3261e}
+
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--encre);color:#fff;padding:12px 22px;border-radius:999px;font-size:14px;opacity:0;transition:.3s;z-index:20;pointer-events:none}
+  .toast.actif{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:520px){
+    .page{padding:20px 16px 18px 34px}
+    .page::before{left:22px}
+    header .titre{font-size:21px}
+    .clavier{grid-template-columns:repeat(3,64px)}
+    .clavier button{width:64px;height:64px}
+  }
+</style>
+</head>
+<body>
+<div id="coeurs"></div>
+
+<!-- Création / saisie du code -->
+<section class="ecran centre" id="ecran-code">
+  <div class="boite-code">
+    <div class="gros-coeur">💗</div>
+    <h1 id="code-titre">Mon journal intime</h1>
+    <p class="sous" id="code-sous">Entre ton code secret</p>
+    <div class="points" id="points"></div>
+    <div class="msg" id="code-msg"></div>
+    <div class="clavier" id="clavier"></div>
+    <button class="lien" id="oubli">Code oublié ?</button>
+  </div>
+</section>
+
+<!-- Journal -->
+<section class="ecran" id="ecran-journal">
+  <header>
+    <div>
+      <div class="titre">Mon journal ❤</div>
+      <div class="serie" id="serie"></div>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn-icone" id="btn-reglages" title="Changer le code">⚙︎</button>
+      <button class="btn-icone" id="btn-fermer" title="Verrouiller">🔒 Fermer</button>
+    </div>
+  </header>
+  <nav>
+    <button class="actif" data-vue="vue-jour">Aujourd'hui</button>
+    <button data-vue="vue-souvenirs">Nos souvenirs</button>
+  </nav>
+
+  <div class="vue actif" id="vue-jour">
+    <div class="page">
+      <p class="date" id="date-jour"></p>
+      <p class="rappel" id="rappel"></p>
+      <div class="humeurs" id="humeurs"><small>Mon cœur aujourd'hui :</small></div>
+      <input class="titre-note" id="titre" placeholder="Un titre pour ce jour…" maxlength="120">
+      <textarea id="texte" placeholder=""></textarea>
+      <div class="pied">
+        <span class="etat" id="etat"></span>
+        <button class="btn" id="btn-sceller">Sceller la page ❤</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="vue" id="vue-souvenirs">
+    <div class="calendrier">
+      <div class="cal-tete">
+        <button id="cal-prec">‹</button><b id="cal-mois"></b><button id="cal-suiv">›</button>
+      </div>
+      <div class="grille" id="grille"></div>
+    </div>
+    <input class="recherche" id="recherche" placeholder="🔍 Chercher un souvenir…">
+    <div id="liste"></div>
+  </div>
+</section>
+
+<!-- Lecture d'une note -->
+<div class="voile" id="voile-lecture">
+  <div class="fenetre">
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
+      <div>
+        <div class="d" id="lec-date" style="color:var(--gris);font-size:13px;text-transform:capitalize"></div>
+        <h2 id="lec-titre"></h2>
+      </div>
+      <span id="lec-em" style="font-size:34px"></span>
+    </div>
+    <div class="lecture" id="lec-texte"></div>
+    <div class="actions"><button class="btn doux" data-ferme>Refermer</button></div>
+  </div>
+</div>
+
+<!-- Réglages -->
+<div class="voile" id="voile-reglages">
+  <div class="fenetre">
+    <h2>Changer mon code secret</h2>
+    <label>Code actuel</label><input type="password" inputmode="numeric" id="r-ancien">
+    <label>Nouveau code (4 à 8 chiffres)</label><input type="password" inputmode="numeric" id="r-nouveau">
+    <label>Confirme le nouveau code</label><input type="password" inputmode="numeric" id="r-confirme">
+    <div class="msg" id="r-msg" style="margin-top:10px"></div>
+    <div class="actions">
+      <button class="btn doux" data-ferme>Annuler</button>
+      <button class="btn" id="r-valider">Changer le code</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ---------- Stockage chiffré (AES-GCM, clé dérivée du code par PBKDF2) ----------
+  const CLE_STOCKAGE = "journal-amour-v1";
+  const ITER = 250000;
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const b64 = u8 => btoa(String.fromCharCode(...u8));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+  async function deriverCle(code, sel) {
+    const base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({name:"PBKDF2", salt:sel, iterations:ITER, hash:"SHA-256"},
+      base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+  }
+  async function chiffrer(cle, sel, objet) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv}, cle, enc.encode(JSON.stringify(objet))));
+    localStorage.setItem(CLE_STOCKAGE, JSON.stringify({sel:b64(sel), iv:b64(iv), data:b64(data)}));
+  }
+  async function dechiffrer(code) {
+    const brut = JSON.parse(localStorage.getItem(CLE_STOCKAGE));
+    const sel = unb64(brut.sel);
+    const cle = await deriverCle(code, sel);
+    const clair = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(brut.iv)}, cle, unb64(brut.data));
+    return {cle, sel, notes: JSON.parse(dec.decode(clair))};
+  }
+  const existe = () => !!localStorage.getItem(CLE_STOCKAGE);
+
+  // ---------- État ----------
+  let session = null;       // {cle, sel, notes}
+  let saisie = "";
+  let mode = existe() ? "ouvrir" : "creer"; // creer | confirmer | ouvrir
+  let premierCode = "";
+  let echecs = 0, bloqueJusqua = 0;
+
+  const $ = id => document.getElementById(id);
+  const HUMEURS = [
+    ["💖","Amoureux·se"],["🥰","Tendre"],["😊","Heureux·se"],["🌙","Rêveur·se"],
+    ["😢","Triste"],["💔","Cœur brisé"]
+  ];
+  const IDEES = [
+    "Qu'est-ce qui a fait battre ton cœur aujourd'hui ?",
+    "Écris un mot doux que tu n'as pas osé dire…",
+    "Le plus beau moment de ta journée ?",
+    "À qui as-tu pensé en premier ce matin ?",
+    "Raconte un petit geste qui t'a touché·e.",
+    "Qu'est-ce que tu aimerais vivre demain ?",
+    "Une chose pour laquelle tu es reconnaissant·e aujourd'hui…"
+  ];
+
+  // ---------- Cœurs flottants ----------
+  const zc = $("coeurs");
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement("span");
+    s.textContent = ["❤","♥","💕","❥"][i % 4];
+    s.style.left = Math.random()*100 + "vw";
+    s.style.fontSize = 12 + Math.random()*22 + "px";
+    s.style.animationDuration = 12 + Math.random()*14 + "s";
+    s.style.animationDelay = -Math.random()*20 + "s";
+    zc.appendChild(s);
+  }
+
+  // ---------- Dates ----------
+  const cleDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const depuisCle = k => { const [a,m,j] = k.split("-").map(Number); return new Date(a, m-1, j); };
+  const longue = d => d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+  const auj = () => cleDate(new Date());
+
+  // ---------- Écran du code ----------
+  const clavier = $("clavier");
+  ["1","2","3","4","5","6","7","8","9","⌫","0","OK"].forEach(t => {
+    const b = document.createElement("button");
+    b.textContent = t;
+    if (t === "OK") b.className = "ok";
+    b.onclick = () => touche(t);
+    clavier.appendChild(b);
+  });
+  document.addEventListener("keydown", e => {
+    if (!$("ecran-code").classList.contains("actif")) return;
+    if (/^[0-9]$/.test(e.key)) touche(e.key);
+    else if (e.key === "Backspace") touche("⌫");
+    else if (e.key === "Enter") touche("OK");
+  });
+
+  function dessinerPoints() {
+    const n = Math.max(4, saisie.length);
+    $("points").innerHTML = Array.from({length:n}, (_, i) =>
+      `<span class="${i < saisie.length ? "" : "vide"}">${i < saisie.length ? "❤" : "♡"}</span>`).join("");
+  }
+  function textesCode() {
+    const t = {
+      creer:["Bienvenue ❤","Choisis ton code secret (4 à 8 chiffres)"],
+      confirmer:["Encore une fois","Confirme ton code secret"],
+      ouvrir:["Mon journal intime","Entre ton code secret"]
+    }[mode];
+    $("code-titre").textContent = t[0];
+    $("code-sous").textContent = t[1];
+    $("oubli").style.display = mode === "ouvrir" ? "" : "none";
+    dessinerPoints();
+  }
+  function erreur(m) {
+    $("code-msg").textContent = m;
+    const p = $("points"); p.classList.remove("secoue"); void p.offsetWidth; p.classList.add("secoue");
+    saisie = ""; dessinerPoints();
+  }
+
+  let occupe = false;
+  async function touche(t) {
+    if (occupe) return;
+    if (t === "⌫") { saisie = saisie.slice(0,-1); dessinerPoints(); return; }
+    if (t !== "OK") { if (saisie.length < 8) { saisie += t; $("code-msg").textContent = ""; dessinerPoints(); } return; }
+
+    if (mode === "creer") {
+      if (saisie.length < 4) return erreur("Au moins 4 chiffres, mon cœur");
+      premierCode = saisie; saisie = ""; mode = "confirmer"; $("code-msg").textContent = ""; textesCode();
+    } else if (mode === "confirmer") {
+      if (saisie !== premierCode) { mode = "creer"; textesCode(); return erreur("Les codes ne correspondent pas, recommence"); }
+      occupe = true; $("code-msg").textContent = "Fermeture du cadenas…";
+      const sel = crypto.getRandomValues(new Uint8Array(16));
+      const cle = await deriverCle(saisie, sel);
+      session = {cle, sel, notes:{}};
+      await chiffrer(cle, sel, session.notes);
+      occupe = false; saisie = ""; premierCode = "";
+      ouvrirJournal();
+    } else {
+      if (Date.now() < bloqueJusqua) return erreur(`Patiente encore ${Math.ceil((bloqueJusqua-Date.now())/1000)} s…`);
+      if (saisie.length < 4) return erreur("Code trop court");
+      occupe = true; $("code-msg").textContent = "Ouverture…";
+      try {
+        session = await dechiffrer(saisie);
+        echecs = 0; saisie = "";
+        ouvrirJournal();
+      } catch {
+        echecs++;
+        if (echecs >= 5) { bloqueJusqua = Date.now() + 30000; echecs = 0; erreur("Trop d'essais. Réessaie dans 30 s."); }
+        else erreur("Ce n'est pas le bon code 💔");
+      }
+      occupe = false;
+    }
+  }
+
+  $("oubli").onclick = () => {
+    if (confirm("Sans le code, tes notes ne peuvent pas être lues : elles sont chiffrées.\n\nVeux-tu TOUT effacer et recommencer un nouveau journal ? C'est définitif.")) {
+      if (confirm("Vraiment sûr·e ? Toutes les notes seront perdues pour toujours.")) {
+        localStorage.removeItem(CLE_STOCKAGE);
+        mode = "creer"; saisie = ""; $("code-msg").textContent = ""; textesCode();
+      }
+    }
+  };
+
+  // ---------- Journal ----------
+  function montrer(id) {
+    document.querySelectorAll(".ecran").forEach(e => e.classList.toggle("actif", e.id === id));
+  }
+  function ouvrirJournal() {
+    montrer("ecran-journal");
+    chargerJour();
+    majSerie();
+    dessinerSouvenirs();
+    remettreMinuteur();
+  }
+  function verrouiller() {
+    sauverMaintenant();
+    session = null; saisie = ""; mode = existe() ? "ouvrir" : "creer";
+    $("titre").value = ""; $("texte").value = "";
+    document.querySelectorAll(".voile").forEach(v => v.classList.remove("actif"));
+    $("code-msg").textContent = ""; textesCode(); montrer("ecran-code");
+  }
+  $("btn-fermer").onclick = verrouiller;
+
+  // Verrouillage automatique après 5 min d'inactivité
+  let minuteur;
+  function remettreMinuteur() { clearTimeout(minuteur); if (session) minuteur = setTimeout(verrouiller, 5*60*1000); }
+  ["click","keydown","mousemove","touchstart"].forEach(ev => document.addEventListener(ev, remettreMinuteur, {passive:true}));
+
+  // Onglets
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("actif", x === b));
+    document.querySelectorAll(".vue").forEach(v => v.classList.toggle("actif", v.id === b.dataset.vue));
+    if (b.dataset.vue === "vue-souvenirs") dessinerSouvenirs();
+  });
+
+  // Humeurs
+  let humeur = "";
+  HUMEURS.forEach(([e, nom]) => {
+    const b = document.createElement("button");
+    b.textContent = e; b.title = nom; b.dataset.e = e;
+    b.onclick = () => { humeur = humeur === e ? "" : e; majHumeurs(); planifierSauvegarde(); };
+    $("humeurs").appendChild(b);
+  });
+  const majHumeurs = () => document.querySelectorAll("#humeurs button").forEach(b => b.classList.toggle("choisi", b.dataset.e === humeur));
+
+  let jourOuvert = "";
+  function chargerJour() {
+    jourOuvert = auj();
+    const n = session.notes[jourOuvert] || {};
+    $("date-jour").textContent = longue(new Date()).replace(/^./, c => c.toUpperCase());
+    $("titre").value = n.titre || "";
+    $("texte").value = n.texte || "";
+    $("texte").placeholder = IDEES[new Date().getDate() % IDEES.length];
+    humeur = n.humeur || ""; majHumeurs();
+    majRappel();
+    $("etat").textContent = n.texte ? "Page du jour écrite ✓" : "";
+  }
+  function majRappel() {
+    const ecrit = !!(session.notes[jourOuvert]?.texte || "").trim();
+    const r = $("rappel");
+    r.className = "rappel" + (ecrit ? "" : " urgent");
+    r.textContent = ecrit
+      ? "Ta note du jour est écrite. Tu peux la modifier jusqu'à minuit 🌙"
+      : "Ton journal attend ta note du jour ❤";
+  }
+  function majSerie() {
+    const n = session.notes;
+    let s = 0, d = new Date();
+    if (!n[cleDate(d)]?.texte) d.setDate(d.getDate()-1); // la série tient si hier est écrit
+    while (n[cleDate(d)]?.texte) { s++; d.setDate(d.getDate()-1); }
+    const total = Object.values(n).filter(x => x.texte).length;
+    $("serie").innerHTML = `<b>${s}</b> jour${s>1?"s":""} d'affilée · ${total} page${total>1?"s":""} d'amour`;
+  }
+
+  // Sauvegarde automatique (chiffrée)
+  let attente = null;
+  function planifierSauvegarde() {
+    $("etat").textContent = "…";
+    clearTimeout(attente);
+    attente = setTimeout(sauverMaintenant, 700);
+  }
+  async function sauverMaintenant() {
+    clearTimeout(attente); attente = null;
+    if (!session) return;
+    // Si minuit est passé pendant l'écriture, on garde la note sur le jour où elle a été commencée
+    const texte = $("texte").value, titre = $("titre").value.trim();
+    if (texte.trim() || titre || humeur) {
+      const ancienne = session.notes[jourOuvert] || {};
+      session.notes[jourOuvert] = {titre, texte, humeur, modifie: Date.now(), cree: ancienne.cree || Date.now()};
+    } else delete session.notes[jourOuvert];
+    await chiffrer(session.cle, session.sel, session.notes);
+    $("etat").textContent = "Enregistré en secret ✓";
+    majRappel(); majSerie();
+    if (jourOuvert !== auj()) chargerJour(); // nouveau jour : nouvelle page
+  }
+  $("texte").addEventListener("input", planifierSauvegarde);
+  $("titre").addEventListener("input", planifierSauvegarde);
+  $("btn-sceller").onclick = async () => {
+    if (!$("texte").value.trim()) { toast("Écris quelques mots avant de sceller ta page ✍️"); $("texte").focus(); return; }
+    await sauverMaintenant();
+    toast("Page scellée avec amour 💌");
+  };
+  window.addEventListener("beforeunload", () => { if (attente) sauverMaintenant(); });
+
+  // Vérifie le changement de jour
+  setInterval(() => { if (session && jourOuvert !== auj()) { sauverMaintenant(); } }, 30000);
+
+  // ---------- Souvenirs ----------
+  let moisAffiche = new Date(); moisAffiche.setDate(1);
+  $("cal-prec").onclick = () => { moisAffiche.setMonth(moisAffiche.getMonth()-1); dessinerCalendrier(); };
+  $("cal-suiv").onclick = () => { moisAffiche.setMonth(moisAffiche.getMonth()+1); dessinerCalendrier(); };
+
+  function dessinerCalendrier() {
+    const g = $("grille"); g.innerHTML = "";
+    $("cal-mois").textContent = moisAffiche.toLocaleDateString("fr-FR", {month:"long", year:"numeric"});
+    ["L","M","M","J","V","S","D"].forEach(j => g.insertAdjacentHTML("beforeend", `<div class="jsem">${j}</div>`));
+    const decal = (moisAffiche.getDay() + 6) % 7;
+    for (let i = 0; i < decal; i++) g.insertAdjacentHTML("beforeend", "<div></div>");
+    const nb = new Date(moisAffiche.getFullYear(), moisAffiche.getMonth()+1, 0).getDate();
+    for (let j = 1; j <= nb; j++) {
+      const k = cleDate(new Date(moisAffiche.getFullYear(), moisAffiche.getMonth(), j));
+      const n = session.notes[k];
+      const c = document.createElement("div");
+      c.className = "jour" + (n?.texte ? " ecrit" : "") + (k === auj() ? " auj" : "");
+      c.textContent = n?.texte ? "♥" : j;
+      c.title = n?.texte ? `${j} — ${n.titre || "note"}` : "";
+      if (n?.texte) c.onclick = () => lire(k);
+      g.appendChild(c);
+    }
+  }
+  function echapper(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function dessinerSouvenirs() {
+    if (!session) return;
+    dessinerCalendrier();
+    const q = $("recherche").value.trim().toLowerCase();
+    const cles = Object.keys(session.notes)
+      .filter(k => session.notes[k].texte)
+      .filter(k => !q || (session.notes[k].texte + " " + (session.notes[k].titre||"")).toLowerCase().includes(q))
+      .sort().reverse();
+    const l = $("liste");
+    if (!cles.length) { l.innerHTML = `<div class="vide-souv">${q ? "Aucun souvenir ne correspond…" : "Tes souvenirs apparaîtront ici, jour après jour 💞"}</div>`; return; }
+    let mois = "", html = "";
+    for (const k of cles) {
+      const d = depuisCle(k), n = session.notes[k];
+      const m = d.toLocaleDateString("fr-FR", {month:"long", year:"numeric"});
+      if (m !== mois) { html += `<div class="mois-titre">${m}</div>`; mois = m; }
+      html += `<div class="carte" data-k="${k}">
+        <div class="em">${n.humeur || "💌"}</div>
+        <div><div class="d">${longue(d)}${k === auj() ? " · aujourd'hui" : ""}</div>
+        <div class="t">${echapper(n.titre || "Sans titre")}</div>
+        <div class="x">${echapper(n.texte)}</div></div></div>`;
+    }
+    l.innerHTML = html;
+    l.querySelectorAll(".carte").forEach(c => c.onclick = () => lire(c.dataset.k));
+  }
+  $("recherche").addEventListener("input", dessinerSouvenirs);
+
+  function lire(k) {
+    const n = session.notes[k];
+    $("lec-date").textContent = longue(depuisCle(k));
+    $("lec-titre").textContent = n.titre || "Sans titre";
+    $("lec-em").textContent = n.humeur || "💌";
+    $("lec-texte").textContent = n.texte;
+    $("voile-lecture").classList.add("actif");
+  }
+
+  // ---------- Fenêtres ----------
+  document.querySelectorAll(".voile").forEach(v => v.addEventListener("click", e => {
+    if (e.target === v || e.target.hasAttribute("data-ferme")) v.classList.remove("actif");
+  }));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".voile").forEach(v => v.classList.remove("actif")); });
+
+  $("btn-reglages").onclick = () => {
+    ["r-ancien","r-nouveau","r-confirme"].forEach(i => $(i).value = ""); $("r-msg").textContent = "";
+    $("voile-reglages").classList.add("actif"); $("r-ancien").focus();
+  };
+  $("r-valider").onclick = async () => {
+    const a = $("r-ancien").value, n = $("r-nouveau").value, c = $("r-confirme").value, m = $("r-msg");
+    if (!/^\d{4,8}$/.test(n)) { m.textContent = "Le nouveau code doit faire 4 à 8 chiffres."; return; }
+    if (n !== c) { m.textContent = "Les deux nouveaux codes ne correspondent pas."; return; }
+    await sauverMaintenant();
+    try { await dechiffrer(a); } catch { m.textContent = "Le code actuel n'est pas le bon 💔"; return; }
+    m.textContent = "Changement du cadenas…";
+    const sel = crypto.getRandomValues(new Uint8Array(16));
+    session.cle = await deriverCle(n, sel); session.sel = sel;
+    await chiffrer(session.cle, session.sel, session.notes);
+    $("voile-reglages").classList.remove("actif");
+    toast("Nouveau code enregistré 🔐");
+  };
+
+  let tt;
+  function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("actif"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("actif"), 2400); }
+
+  // ---------- Démarrage ----------
+  textesCode();
+  montrer("ecran-code");
+})();
+</script>
+</body>
+</html>
